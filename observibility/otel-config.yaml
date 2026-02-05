@@ -1,0 +1,43 @@
+receivers:
+  otlp:
+    protocols:
+      grpc: {}
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+  # This tells Loki: "Take the service.name and make it a searchable label"
+  resource:
+    attributes:
+      - action: insert
+        key: loki.resource.labels
+        value: service.name
+
+exporters:
+  otlp/tempo:
+    endpoint: "tempo:4317"
+    tls:
+      insecure: true
+
+  prometheusremotewrite:
+    endpoint: http://prometheus:9090/api/v1/write
+
+  loki:
+    endpoint: "http://loki:3100/loki/api/v1/push"
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp/tempo]
+    logs:
+      receivers: [otlp]
+      # You MUST add the resource processor here to fix the labels
+      processors: [resource, batch]
+      exporters: [loki]
+    metrics:
+      receivers: [ otlp ]
+      processors: [ batch ]
+      exporters: [ prometheusremotewrite ]

@@ -1,0 +1,111 @@
+spring:
+  application:
+    name: policy-cloud-application
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  reactor:
+    context-propagation: auto
+
+
+# ================= Resilience4j =================
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      policyService:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+
+      simulationService:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+
+  retry:
+    instances:
+      policyService:
+        maxAttempts: 3
+        waitDuration: 500ms
+
+      simulationService:
+        maxAttempts: 3
+        waitDuration: 500ms
+
+  timelimiter:
+    instances:
+      policyService:
+        timeoutDuration: 2s
+
+      simulationService:
+        timeoutDuration: 2s
+
+  bulkhead:
+    instances:
+      policyService:
+        maxConcurrentCalls: 10
+
+      simulationService:
+        maxConcurrentCalls: 3
+        maxWaitDuration: 0ms
+
+
+# ================= Actuator / Tracing =================
+
+management:
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0
+  metrics:
+    export:
+      defaults:
+        enabled: true
+  otlp:
+    tracing:
+      endpoint: http://localhost:4318/v1/traces
+    logging:
+      endpoint: http://localhost:4318/v1/logs
+      export-logs: true
+    metrics:
+      export:
+        endpoint: http://localhost:4318/v1/metrics
+        enabled: true
+        step: 30s
+
+#  observations:
+#    key-values:
+#      environment: non-production
+#      app_version: 1.0.0
+
+
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,loggers,trace,circuitbreakers,circuitbreaker-events,resilience4j,metrics
+
+
+
+
+
+
+# ================= Logging =================
+
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    io.opentelemetry: INFO
+
+  pattern:
+    level: "%5p [${spring.application.name:},traceId=%X{traceId},spanId=%X{spanId}]"
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%X{traceId}] [%X{spanId}] %-5level %logger{36} - %msg%n"

@@ -1,0 +1,12 @@
+spring:
+  cloud:
+    azure:
+      keyvault:
+        secret:
+          endpoint: https://kv-policy-cloud-dev.vault.azure.net/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

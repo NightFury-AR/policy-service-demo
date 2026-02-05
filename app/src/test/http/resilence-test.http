@@ -1,0 +1,68 @@
+### ================================
+### Base configuration
+### ================================
+@host = http://localhost:8080
+
+### ================================
+### 1️⃣ Circuit Breaker Simulation
+### ================================
+
+### Trigger failures (run this 5–6 times)
+GET {{host}}/simulate/circuit-breaker
+
+### After circuit opens (should hit fallback)
+GET {{host}}/simulate/circuit-breaker
+
+
+### ================================
+### 2️⃣ Retry Simulation
+### ================================
+
+### Observe 3 retry attempts in logs
+GET {{host}}/simulate/retry
+
+
+### ================================
+### 3️⃣ TimeLimiter Simulation
+### ================================
+
+### Will timeout after 2 seconds
+GET {{host}}/simulate/time-limiter
+
+
+### ================================
+### 4️⃣ Bulkhead Simulation
+### ================================
+
+### Single request
+GET {{host}}/simulate/bulkhead
+
+
+### ================================
+### 5️⃣ Bulkhead – Concurrent Requests
+### ================================
+
+### Run all below together (select & run)
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead
+###
+GET {{host}}/simulate/bulkhead

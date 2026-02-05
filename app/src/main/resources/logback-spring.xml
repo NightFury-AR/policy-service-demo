@@ -1,0 +1,50 @@
+<configuration>
+
+    <!-- 1. Console Appender: Generates Structured JSON (ECS/Logstash format) -->
+    <appender name="STDOUT_JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeMdc>true</includeMdc>
+            <customFields>{"service":"policy-cloud-service"}</customFields>
+            <!-- Explicitly capture your custom correlationId -->
+            <includeMdcKeyName>correlationId</includeMdcKeyName>
+            <includeMdcKeyName>traceId</includeMdcKeyName>
+            <includeMdcKeyName>spanId</includeMdcKeyName>
+        </encoder>
+    </appender>
+
+    <!-- 2. Async Console Wrapper: Prevents logging from blocking WebFlux threads -->
+    <appender name="ASYNC_STDOUT" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>8192</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <neverBlock>true</neverBlock>
+        <appender-ref ref="STDOUT_JSON"/>
+    </appender>
+
+    <!-- 3. OpenTelemetry Appender: Ships logs to Loki via OTLP -->
+    <appender name="OTEL_RAW" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender">
+        <!-- Captures TraceId/SpanId automatically via Micrometer Bridge -->
+        <captureExperimentalAttributes>true</captureExperimentalAttributes>
+        <!-- Captures your correlationId and everything else in MDC -->
+        <captureMdcAttributes>*</captureMdcAttributes>
+        <captureCodeAttributes>true</captureCodeAttributes>
+    </appender>
+
+    <!-- 4. Async OTEL Wrapper: Ensures OTLP processing is offloaded from request threads -->
+    <appender name="ASYNC_OTEL" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>8192</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <neverBlock>true</neverBlock>
+        <appender-ref ref="OTEL_RAW"/>
+    </appender>
+
+    <!-- Root Configuration -->
+    <root level="INFO">
+        <appender-ref ref="ASYNC_STDOUT"/>
+        <appender-ref ref="OTEL_RAW"/>
+    </root>
+
+    <!-- Suppress noisy internal OTEL logs to avoid recursion -->
+    <logger name="io.opentelemetry" level="WARN"/>
+
+</configuration>
+
